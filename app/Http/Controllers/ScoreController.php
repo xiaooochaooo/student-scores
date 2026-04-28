@@ -73,17 +73,18 @@ class ScoreController extends Controller
     // 更新记录
     public function update(Request $request, $id)
     {
-        // 检查是否是 AJAX 请求
+        // 处理 AJAX 请求
         if ($request->ajax() || $request->wantsJson()) {
             try {
                 $student = Scorename::where('id', $id)->firstOrFail();
 
-                $request->validate([
+                // 验证所有传入的数据
+                $validatedData = $request->validate([
                     'score' => 'required|numeric|min:0|max:100'
                 ]);
 
                 $student->update([
-                    'score' => $request->score
+                    'score' => $validatedData['score']
                 ]);
 
                 return response()->json([
@@ -98,24 +99,39 @@ class ScoreController extends Controller
             } catch (\Exception $e) {
                 return response()->json([
                     'success' => false,
-                    'message' => '更新失败'
+                    'message' => '更新失败: ' . $e->getMessage()
                 ]);
             }
         }
 
-        // 普通表单提交
-        $student = Scorename::where('id', $id)->firstOrFail();
+        // 处理普通表单提交
+        try {
+            $student = Scorename::where('id', $id)->firstOrFail();
 
-        $request->validate([
-            'score' => 'required|numeric|min:0|max:100'
-        ]);
+            // 检查是否有 _method 字段
+            if ($request->has('_method') && $request->_method === 'PUT') {
+                // 这是 PUT 请求被伪装成 POST
+                $validatedData = $request->validate([
+                    'score' => 'required|numeric|min:0|max:100'
+                ]);
+                $student->update([
+                    'score' => $validatedData['score']
+                ]);
+            } else {
+                // 直接验证和更新
+                $validatedData = $request->validate([
+                    'score' => 'required|numeric|min:0|max:100'
+                ]);
+                $student->update([
+                    'score' => $validatedData['score']
+                ]);
+            }
 
-        $student->update([
-            'score' => $request->score
-        ]);
-
-        $keyword = $request->input('keyword');
-        return redirect("/scores" . ($keyword ? "?keyword=" . urlencode($keyword) : ''));
+            $keyword = $request->input('keyword');
+            return redirect("/scores" . ($keyword ? "?keyword=" . urlencode($keyword) : ''));
+        } catch (\Exception $e) {
+            return back()->with('error', '更新失败: ' . $e->getMessage());
+        }
     }
 
     // 删除记录

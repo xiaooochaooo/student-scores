@@ -476,25 +476,20 @@
             const id = document.getElementById('editId').value;
             console.log('Edit ID:', id, 'Name:', name, 'Score:', score);
 
-            // 创建新的FormData对象
-            const formData = new FormData();
-            formData.append('name', name);
-            formData.append('score', score);
-
-            // 添加CSRF token
-            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-            if (csrfToken) {
-                formData.append('_token', csrfToken);
+            // 收集所有表单字段
+            const formData = new FormData(this);
+            // 添加调试信息
+            console.log('Form data:');
+            for (let pair of formData.entries()) {
+                console.log(pair[0] + ': ' + pair[1]);
             }
 
-            // 设置表单的action属性
-            this.action = '/scores/' + id;
-
-            fetch(this.action, {
-                method: 'PUT',
+            fetch('/scores/' + id, {
+                method: 'POST',
                 body: formData,
                 headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-HTTP-Method-Override': 'PUT'
                 }
             })
             .then(response => {
