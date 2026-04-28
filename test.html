@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试编辑功能</title>
+</head>
+<body>
+    <h1>测试编辑功能</h1>
+    <button onclick="testEdit()">测试编辑</button>
+    <button onclick="testDelete()">测试删除</button>
+
+    <div id="result"></div>
+
+    <script>
+        function testEdit() {
+            const formData = new FormData();
+            formData.append('score', '95');
+
+            fetch('/scores/zhang3', {
+                method: 'PUT',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('result').innerHTML = '编辑结果: ' + JSON.stringify(data);
+            })
+            .catch(error => {
+                document.getElementById('result').innerHTML = '错误: ' + error;
+            });
+        }
+
+        function testDelete() {
+            const formData = new FormData();
+
+            fetch('/scores/li4', {
+                method: 'DELETE',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('result').innerHTML = '删除结果: ' + JSON.stringify(data);
+            })
+            .catch(error => {
+                document.getElementById('result').innerHTML = '错误: ' + error;
+            });
+        }
+    </script>
+</body>
+</html>

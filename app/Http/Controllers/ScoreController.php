@@ -7,11 +7,148 @@ use Illuminate\Http\Request;
 
 class ScoreController extends Controller
 {
-    public function index()
+    // 列表页面
+    public function index(Request $request)
     {
-        // Eloquent ORM 查询，替代原来的 mysqli
-        $scores = Scorename::all();
-        
-        return view('scores.index', compact('scores'));
+        $keyword = $request->input('keyword');
+
+        if ($keyword) {
+            $scores = Scorename::where('name', 'like', "%{$keyword}%")->paginate(8);
+            $scores->appends(['keyword' => $keyword]);
+        } else {
+            $scores = Scorename::paginate(8);
+        }
+
+        return view('scores.index', compact('scores', 'keyword'));
+    }
+
+    // 添加记录
+    public function store(Request $request)
+    {
+        // 检查是否是 AJAX 请求
+        if ($request->ajax() || $request->wantsJson()) {
+            try {
+                $request->validate([
+                    'name' => 'required|string|max:255',
+                    'score' => 'required|numeric|min:0|max:100'
+                ]);
+
+                Scorename::create([
+                    'name' => $request->name,
+                    'score' => $request->score
+                ]);
+
+                return response()->json([
+                    'success' => true,
+                    'message' => '添加成功'
+                ]);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->validator->errors()->first()
+                ]);
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => '添加失败'
+                ]);
+            }
+        }
+
+        // 普通表单提交
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'score' => 'required|numeric|min:0|max:100'
+        ]);
+
+        Scorename::create([
+            'name' => $request->name,
+            'score' => $request->score
+        ]);
+
+        $keyword = $request->input('keyword');
+        return redirect("/scores" . ($keyword ? "?keyword=" . urlencode($keyword) : ''));
+    }
+
+    // 更新记录
+    public function update(Request $request, $id)
+    {
+        // 检查是否是 AJAX 请求
+        if ($request->ajax() || $request->wantsJson()) {
+            try {
+                $student = Scorename::where('id', $id)->firstOrFail();
+
+                $request->validate([
+                    'score' => 'required|numeric|min:0|max:100'
+                ]);
+
+                $student->update([
+                    'score' => $request->score
+                ]);
+
+                return response()->json([
+                    'success' => true,
+                    'message' => '更新成功'
+                ]);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->validator->errors()->first()
+                ]);
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => '更新失败'
+                ]);
+            }
+        }
+
+        // 普通表单提交
+        $student = Scorename::where('id', $id)->firstOrFail();
+
+        $request->validate([
+            'score' => 'required|numeric|min:0|max:100'
+        ]);
+
+        $student->update([
+            'score' => $request->score
+        ]);
+
+        $keyword = $request->input('keyword');
+        return redirect("/scores" . ($keyword ? "?keyword=" . urlencode($keyword) : ''));
+    }
+
+    // 删除记录
+    public function destroy(Request $request, $id)
+    {
+        // 检查是否是 AJAX 请求
+        if ($request->ajax() || $request->wantsJson()) {
+            try {
+                $student = Scorename::findOrFail($id);
+                $student->delete();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => '删除成功'
+                ]);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->validator->errors()->first()
+                ]);
+            } catch (\Exception $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => '删除失败'
+                ]);
+            }
+        }
+
+        // 普通表单提交
+        $student = Scorename::findOrFail($id);
+        $student->delete();
+
+        $keyword = $request->input('keyword');
+        return redirect("/scores" . ($keyword ? "?keyword=" . urlencode($keyword) : ''));
     }
 }

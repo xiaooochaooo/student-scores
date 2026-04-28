@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>测试编辑功能</title>
+</head>
+<body>
+    <h1>测试编辑功能</h1>
+    <div>
+        <h2>1. 获取当前成绩</h2>
+        <button onclick="getCurrentScore()">获取 zhang3 的成绩</button>
+        <div id="currentScore"></div>
+    </div>
+
+    <div>
+        <h2>2. 修改成绩</h2>
+        <form onsubmit="updateScore(event)">
+            <input type="hidden" id="editId" name="id" value="zhang3">
+            <label>
+                成绩：
+                <input type="number" id="editScore" name="score" value="0" min="0" max="100">
+            </label>
+            <button type="submit">提交修改</button>
+        </form>
+        <div id="editResult"></div>
+    </div>
+
+    <script>
+        // 获取 CSRF token
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+        function getCurrentScore() {
+            fetch('/scores?keyword=zhang3')
+                .then(response => response.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const scoreCells = doc.querySelectorAll('td.score');
+                    if (scoreCells.length > 0) {
+                        document.getElementById('currentScore').innerHTML =
+                            '当前成绩: ' + scoreCells[0].textContent;
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('currentScore').innerHTML = '错误: ' + error;
+                });
+        }
+
+        function updateScore(event) {
+            event.preventDefault();
+            const formData = new FormData(event.target);
+
+            // 添加 CSRF token
+            if (csrfToken) {
+                formData.append('_token', csrfToken);
+            }
+
+            const id = document.getElementById('editId').value;
+            const score = document.getElementById('editScore').value;
+
+            console.log('Submitting edit:', id, score);
+            console.log('FormData:', formData);
+
+            fetch('/scores/' + id, {
+                method: 'PUT',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Response:', data);
+                document.getElementById('editResult').innerHTML =
+                    '结果: ' + JSON.stringify(data);
+                // 刷新成绩显示
+                getCurrentScore();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('editResult').innerHTML =
+                    '错误: ' + error;
+            });
+        }
+    </script>
+</body>
+</html>

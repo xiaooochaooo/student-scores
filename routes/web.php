@@ -17,4 +17,8 @@ use App\Http\Controllers\ScoreController;
 #    return view('welcome');
 #});
 
+// 学生成绩管理路由
 Route::get('/scores', [ScoreController::class, 'index']);
+Route::post('/scores', [ScoreController::class, 'store']);
+Route::put('/scores/{id}', [ScoreController::class, 'update']);
+Route::delete('/scores/{id}', [ScoreController::class, 'destroy']);
